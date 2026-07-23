@@ -845,7 +845,8 @@ export default function ProgressDashboard({ completedModuleIds, quizScores = {},
                       <motion.div 
                         initial={{ opacity: 0, x: -20 }}
                         animate={{ opacity: 1, x: 0 }}
-                        transition={{ delay: 0.5 + i * 0.1 }}
+                        whileHover={state.status !== "locked" ? { y: -4, scale: 1.02 } : {}}
+                        transition={{ delay: 0.5 + i * 0.1, duration: 0.2 }}
                         key={meta.id} 
                         onClick={() => { if(state.status !== "locked") onSelectModule(meta.numId) }}
                         className={`bg-white dark:bg-[#1e293b] rounded-xl md:rounded-[1.5rem] p-4 md:p-5 flex items-center justify-between shadow-[0px_4px_20px_rgba(233,235,255,0.5)] dark:shadow-none border border-[#f4f7fe] dark:border-slate-800 transition-all ${state.status !== "locked" ? "cursor-pointer hover:-translate-y-1 hover:shadow-[0px_10px_30px_rgba(233,235,255,0.8)] dark:hover:border-slate-700" : "opacity-60"}`}
@@ -932,7 +933,8 @@ export default function ProgressDashboard({ completedModuleIds, quizScores = {},
                      <motion.div 
                        initial={{ opacity: 0, x: 20 }}
                        animate={{ opacity: 1, x: 0 }}
-                       transition={{ delay: 0.6 + i * 0.1 }}
+                       whileHover={{ y: -3, scale: 1.02 }}
+                       transition={{ delay: 0.6 + i * 0.1, duration: 0.2 }}
                        key={meta.id} 
                        className="relative"
                      >

@@ -119,7 +119,7 @@ export default function Sidebar({
                       isActive 
                         ? 'bg-[#EAF0FE] text-[#2B5CE6] dark:bg-blue-900/20 dark:text-blue-100' 
                         : isUnlocked 
-                          ? 'text-[#A3AED0] hover:bg-slate-50 dark:hover:bg-slate-800/50 hover:text-slate-600' 
+                          ? 'text-[#A3AED0] hover:bg-slate-50 dark:hover:bg-slate-800/50 hover:text-slate-700 hover:translate-x-1' 
                           : 'cursor-not-allowed opacity-50 text-[#A3AED0]'
                     }`}
                   >

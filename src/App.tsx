@@ -267,14 +267,14 @@ export default function App() {
   }
 
   return (
-    <div id="app-root" className="flex min-h-screen items-center justify-center bg-[#dee4f6] dark:bg-[#0b0f19] p-2 sm:p-4 lg:p-6 font-sans text-slate-800 dark:text-slate-200 selection:bg-blue-100 dark:selection:bg-blue-900/30">
+    <div id="app-root" className="flex min-h-screen items-center justify-center bg-gradient-to-br from-[#dee4f6] to-[#e6ecf8] dark:from-[#0b0f19] dark:to-[#111724] p-2 sm:p-4 lg:p-6 font-sans text-slate-800 dark:text-slate-200 selection:bg-blue-100 dark:selection:bg-blue-900/30">
       {storageError && (
         <div className="fixed top-0 inset-x-0 bg-amber-500 text-white text-center py-2 text-sm font-bold z-[100] no-print">
           Please enable cookies/localStorage to save your progress.
         </div>
       )}
 
-      <div className="flex w-full max-w-[1600px] h-[95vh] bg-[#fafbff] dark:bg-[#0f172a] rounded-[2.5rem] shadow-2xl shadow-[#aebbe6]/50 dark:shadow-none overflow-hidden relative border-[8px] border-white/50 dark:border-slate-800/50 backdrop-blur-sm">
+      <div className="flex w-full max-w-[1600px] h-[95vh] bg-[#fafbff] dark:bg-[#0f172a] rounded-[2.5rem] shadow-[0_20px_50px_-12px_rgba(174,187,230,0.5)] dark:shadow-[0_20px_50px_-12px_rgba(0,0,0,0.5)] overflow-hidden relative border-[8px] border-white/60 dark:border-slate-800/50 backdrop-blur-md transition-all">
         <Sidebar 
           activeModuleId={activeModuleId} 
           onSelectModule={handleSelectModule} 

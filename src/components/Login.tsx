@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { LogIn, ShieldAlert, CheckCircle2 } from 'lucide-react';
+import { motion } from 'motion/react';
 import { auth, db } from '../lib/firebase';
 import { signInWithEmailAndPassword, createUserWithEmailAndPassword } from 'firebase/auth';
 import { doc, getDoc, setDoc } from 'firebase/firestore';
@@ -72,8 +73,13 @@ export function Login({ onLogin }: LoginProps) {
   };
 
   return (
-    <div className="min-h-screen bg-[#f8fafc] dark:bg-[#0f172a] flex flex-col justify-center py-12 sm:px-6 lg:px-8 selection:bg-blue-100 dark:selection:bg-blue-900/30">
-      <div className="sm:mx-auto sm:w-full sm:max-w-md">
+    <div className="min-h-screen bg-gradient-to-br from-[#f8fafc] to-[#e2e8f0] dark:from-[#0f172a] dark:to-[#1e293b] flex flex-col justify-center py-12 sm:px-6 lg:px-8 selection:bg-blue-100 dark:selection:bg-blue-900/30">
+      <motion.div 
+        initial={{ opacity: 0, y: 20 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.4, ease: "easeOut" }}
+        className="sm:mx-auto sm:w-full sm:max-w-md"
+      >
         <div className="flex justify-center">
           <div className="w-16 h-16 bg-blue-600 rounded-2xl flex items-center justify-center shadow-lg transform -rotate-6">
             <div className="w-16 h-16 bg-slate-900 text-white rounded-2xl flex items-center justify-center transform rotate-6 border-4 border-[#f8fafc] dark:border-[#0f172a] transition-all">
@@ -87,10 +93,15 @@ export function Login({ onLogin }: LoginProps) {
         <p className="mt-2 text-center text-sm font-medium text-slate-500 dark:text-slate-400">
           Recruiter Training & Enablement Platform
         </p>
-      </div>
+      </motion.div>
 
-      <div className="mt-8 sm:mx-auto sm:w-full sm:max-w-md">
-        <div className="bg-white dark:bg-slate-800 py-8 px-4 shadow-xl shadow-slate-200/40 dark:shadow-none sm:rounded-3xl sm:px-10 border border-slate-100 dark:border-slate-700/50">
+      <motion.div 
+        initial={{ opacity: 0, y: 20 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.4, delay: 0.1, ease: "easeOut" }}
+        className="mt-8 sm:mx-auto sm:w-full sm:max-w-md"
+      >
+        <div className="bg-white dark:bg-slate-800 py-8 px-4 shadow-[0_20px_50px_-12px_rgba(0,0,0,0.1)] dark:shadow-none sm:rounded-[2rem] sm:px-10 border border-slate-100 dark:border-slate-700/50">
           <form className="space-y-6" onSubmit={handleSubmit}>
             <div>
               <label htmlFor="email" className="block text-sm font-semibold text-slate-900 dark:text-slate-300">
@@ -184,7 +195,7 @@ export function Login({ onLogin }: LoginProps) {
             </p>
           </div>
         </div>
-      </div>
+      </motion.div>
     </div>
   );
 }
