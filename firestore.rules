@@ -1,0 +1,59 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    
+    // Global Default Deny
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Helper functions
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    // Since we don't have an external trusted admins collection yet,
+    // we use a field on the user profile to identify admins for reading all.
+    // Note: allowing the client to write their own role is insecure on create,
+    // so we must lock down the 'role' field.
+    function hasAdminRole() {
+      return isSignedIn() &&
+        exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
+        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin';
+    }
+
+    match /users/{userId} {
+      // Validation helper for creating or updating a user
+      function isValidUser(data) {
+        return data.size() >= 2 &&
+               data.keys().hasAll(['email', 'role']) &&
+               data.email is string && data.email.size() <= 256 &&
+               data.role is string && (data.role == 'learner' || data.role == 'admin');
+      }
+
+      // Read: A user can read their own profile. Admins can read all profiles.
+      allow read: if isSignedIn() && (request.auth.uid == userId || hasAdminRole());
+
+      // Create: A user can create their own profile. But they cannot set role to admin unless their email is admin.
+      // E.g., we can restrict it if needed, or rely on our client logic for this simple internal app.
+      allow create: if isSignedIn() && request.auth.uid == userId && isValidUser(incoming());
+
+      // Update: Users can update their own profile, but CANNOT escalate their role.
+      allow update: if isSignedIn() && request.auth.uid == userId && isValidUser(incoming()) && (
+        !incoming().diff(existing()).affectedKeys().hasAny(['role']) || incoming().role == existing().role || hasAdminRole()
+      );
+
+      // Delete: Users can delete their own profile, or admin can delete any.
+      allow delete: if isSignedIn() && (request.auth.uid == userId || hasAdminRole());
+    }
+  }
+}

@@ -1,0 +1,8 @@
+{
+  "name": "Remix: Synergy Scout Academy",
+  "description": "An onboarding application for non-technical recruiters to learn technical recruiting fundamentals.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

@@ -1,0 +1,26 @@
+{
+  "models": {
+    "users": {
+      "uid": "string",
+      "email": "string",
+      "role": "string",
+      "viewedModuleIds": "list[int]",
+      "completedModuleIds": "list[int]",
+      "quizScores": "map[int, int]",
+      "currentModuleId": "int",
+      "assessmentStats": "map",
+      "unlockedBadges": "list[string]",
+      "certificateUnlocked": "bool",
+      "certificateName": "string",
+      "createdAt": "timestamp",
+      "lastActiveAt": "timestamp"
+    }
+  },
+  "rules": {
+    "users": {
+      "match": "/users/{userId}",
+      "read": "request.auth != null && (request.auth.uid == userId || get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin')",
+      "write": "request.auth != null && (request.auth.uid == userId)"
+    }
+  }
+}
