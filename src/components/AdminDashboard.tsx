@@ -1,8 +1,11 @@
 import React, { useState, useEffect } from 'react';
 import { db } from '../lib/firebase';
-import { collection, getDocs, query } from 'firebase/firestore';
+import { collection, getDocs, query, setDoc, doc } from 'firebase/firestore';
 import { UserProfile, UserProgress } from '../types';
-import { Users, BookOpen, Award, CheckCircle, TrendingUp, AlertCircle, BarChart3, Clock, Loader2 } from 'lucide-react';
+import { Users, BookOpen, Award, CheckCircle, TrendingUp, AlertCircle, BarChart3, Clock, Loader2, UserPlus, Mail } from 'lucide-react';
+import { initializeApp } from 'firebase/app';
+import { getAuth, createUserWithEmailAndPassword, sendPasswordResetEmail } from 'firebase/auth';
+import { firebaseConfig } from '../lib/firebase';
 
 interface CombinedData {
   profile: UserProfile;
@@ -12,43 +15,113 @@ interface CombinedData {
 export function AdminDashboard() {
   const [usersInfo, setUsersInfo] = useState<CombinedData[]>([]);
   const [loading, setLoading] = useState(true);
+  
+  const [inviteEmail, setInviteEmail] = useState('');
+  const [inviteStatus, setInviteStatus] = useState<'idle' | 'loading' | 'success' | 'error'>('idle');
+  const [inviteMessage, setInviteMessage] = useState('');
 
   useEffect(() => {
-    const fetchUsers = async () => {
-      try {
-        const usersRef = collection(db, 'users');
-        const q = query(usersRef);
-        const querySnapshot = await getDocs(q);
-        
-        const data: CombinedData[] = [];
-        querySnapshot.forEach((doc) => {
-          const docData = doc.data();
-          const pData = docData as any;
-          data.push({
-            profile: {
-              email: pData.email || 'unknown',
-              role: pData.role || 'learner',
-            },
-            progress: {
-              viewedModuleIds: pData.viewedModuleIds || [0],
-              completedModuleIds: pData.completedModuleIds || [],
-              quizScores: pData.quizScores || {},
-              assessmentStats: pData.assessmentStats || { bestScore: null, attempts: 0, passed: false, certificateId: null, certificateDate: null, certificateName: null },
-              isDarkMode: pData.isDarkMode || false,
-              lastActiveModuleId: pData.lastActiveModuleId ?? -4,
-              userProfile: null,
-            }
-          });
-        });
-        setUsersInfo(data);
-      } catch (err) {
-        console.error('Failed to fetch users', err);
-      } finally {
-        setLoading(false);
-      }
-    };
     fetchUsers();
   }, []);
+
+  const fetchUsers = async () => {
+    try {
+      const usersRef = collection(db, 'users');
+      const q = query(usersRef);
+      const querySnapshot = await getDocs(q);
+      
+      const data: CombinedData[] = [];
+      querySnapshot.forEach((docSnap) => {
+        const docData = docSnap.data();
+        const pData = docData as any;
+        data.push({
+          profile: {
+            email: pData.email || 'unknown',
+            role: pData.role || 'learner',
+          },
+          progress: {
+            viewedModuleIds: pData.viewedModuleIds || [0],
+            completedModuleIds: pData.completedModuleIds || [],
+            quizScores: pData.quizScores || {},
+            assessmentStats: pData.assessmentStats || { bestScore: null, attempts: 0, passed: false, certificateId: null, certificateDate: null, certificateName: null },
+            isDarkMode: pData.isDarkMode || false,
+            lastActiveModuleId: pData.lastActiveModuleId ?? -4,
+            userProfile: null,
+          }
+        });
+      });
+      setUsersInfo(data);
+    } catch (err) {
+      console.error('Failed to fetch users', err);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleInviteUser = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!inviteEmail) return;
+
+    setInviteStatus('loading');
+    setInviteMessage('');
+
+    try {
+      // Create secondary Firebase app to avoid signing out the admin
+      const secondaryApp = initializeApp(firebaseConfig, 'SecondaryAppForInvite');
+      const secondaryAuth = getAuth(secondaryApp);
+
+      // Generate a secure random password for the initial creation
+      const tempPassword = Math.random().toString(36).slice(-12) + Math.random().toString(36).slice(-12) + "A1!";
+
+      try {
+        const userCredential = await createUserWithEmailAndPassword(secondaryAuth, inviteEmail, tempPassword);
+        const newUser = userCredential.user;
+
+        // Initialize the new user's document in Firestore
+        await setDoc(doc(db, 'users', newUser.uid), {
+          email: inviteEmail,
+          role: 'learner',
+          viewedModuleIds: [0],
+          completedModuleIds: [],
+          quizScores: {},
+          isDarkMode: false,
+          lastActiveModuleId: -4,
+          createdAt: new Date().toISOString()
+        });
+      } catch (createErr: any) {
+        if (createErr.code === 'auth/email-already-in-use') {
+          // Send the password reset email so the employee can set their own password and log in
+          await sendPasswordResetEmail(secondaryAuth, inviteEmail);
+          await secondaryAuth.signOut();
+          
+          setInviteStatus('success');
+          setInviteMessage(`Account already exists for ${inviteEmail}. A setup email has been re-sent to their inbox!`);
+          setInviteEmail('');
+          fetchUsers();
+          return;
+        } else {
+          throw createErr;
+        }
+      }
+
+      // Send the password reset email so the employee can set their own password and log in
+      await sendPasswordResetEmail(secondaryAuth, inviteEmail);
+
+      // Sign out of the secondary app and clean up
+      await secondaryAuth.signOut();
+      
+      setInviteStatus('success');
+      setInviteMessage(`Account created for ${inviteEmail}. An automated setup email has been sent to their inbox!`);
+      setInviteEmail('');
+      
+      // Refresh the user list
+      fetchUsers();
+    } catch (err: any) {
+      console.error('Failed to invite user', err);
+      setInviteStatus('error');
+      setInviteMessage(err.message || 'Failed to create user account.');
+    }
+  };
 
   if (loading) {
     return (
@@ -123,6 +196,55 @@ export function AdminDashboard() {
             <h3 className="text-3xl font-black text-slate-800 dark:text-white">{totalCertificates}</h3>
           </div>
         </div>
+      </div>
+
+      {/* Invite Team Member Section */}
+      <div className="bg-white dark:bg-[#1e293b] rounded-2xl shadow-sm border border-slate-200 dark:border-slate-700 overflow-hidden p-6">
+        <h3 className="text-xl font-bold flex items-center mb-4 text-slate-900 dark:text-white">
+          <UserPlus className="w-5 h-5 mr-2 text-indigo-600 dark:text-indigo-400" />
+          Invite Team Member
+        </h3>
+        <p className="text-sm text-slate-500 dark:text-slate-400 mb-6">
+          Create an account for a new recruiter to give them access to the training platform.
+        </p>
+
+        <form onSubmit={handleInviteUser} className="flex flex-col sm:flex-row gap-4 items-start sm:items-end">
+          <div className="flex-1 w-full">
+            <label className="block text-sm font-semibold text-slate-700 dark:text-slate-300 mb-1">
+              Email Address
+            </label>
+            <input
+              type="email"
+              value={inviteEmail}
+              onChange={(e) => setInviteEmail(e.target.value)}
+              placeholder="recruiter@synergyscout.in"
+              required
+              className="w-full px-4 py-2 bg-slate-50 dark:bg-[#0f172a] border border-slate-200 dark:border-slate-700 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 transition-all dark:text-white"
+            />
+          </div>
+          <button
+            type="submit"
+            disabled={inviteStatus === 'loading' || !inviteEmail}
+            className="w-full sm:w-auto px-6 py-2 bg-indigo-600 hover:bg-indigo-700 text-white font-bold rounded-lg transition-colors flex items-center justify-center disabled:opacity-50 disabled:cursor-not-allowed h-[42px]"
+          >
+            {inviteStatus === 'loading' ? (
+              <Loader2 className="w-5 h-5 animate-spin" />
+            ) : (
+              'Create Account & Send Invite'
+            )}
+          </button>
+        </form>
+        
+        {inviteMessage && (
+          <div className={`mt-4 p-3 rounded-lg text-sm font-medium flex items-start ${inviteStatus === 'success' ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800' : 'bg-red-50 text-red-700 dark:bg-red-900/30 dark:text-red-400 border border-red-200 dark:border-red-800'}`}>
+            {inviteStatus === 'success' ? (
+              <CheckCircle className="w-5 h-5 mr-2 shrink-0" />
+            ) : (
+              <AlertCircle className="w-5 h-5 mr-2 shrink-0" />
+            )}
+            {inviteMessage}
+          </div>
+        )}
       </div>
 
       {/* Recruiter Progress Table */}

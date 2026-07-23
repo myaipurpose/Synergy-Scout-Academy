@@ -25,7 +25,7 @@ export function Login({ onLogin }: LoginProps) {
       return;
     }
 
-    if (!cleanEmail.endsWith('@synergyscout.in') && cleanEmail !== 'admin@synergyscout.in') {
+    if (!cleanEmail.endsWith('@synergyscout.in') && cleanEmail !== 'admin@synergyscout.in' && cleanEmail !== 'mr.naveenksharma@gmail.com') {
       setError('Access restricted to authorized @synergyscout.in personnel only.');
       return;
     }
@@ -46,7 +46,8 @@ export function Login({ onLogin }: LoginProps) {
         currentAuthUser = userCred.user;
         
         // initialize firebase user document
-        const role = cleanEmail.startsWith('admin@') ? 'admin' : 'learner';
+        const isAdmin = cleanEmail === 'admin@synergyscout.in' || cleanEmail === 'mr.naveenksharma@gmail.com' || cleanEmail === 'naveen@synergyscout.in';
+        const role = isAdmin ? 'admin' : 'learner';
         await setDoc(doc(db, 'users', currentAuthUser.uid), {
           email: cleanEmail,
           role: role,
@@ -62,7 +63,8 @@ export function Login({ onLogin }: LoginProps) {
       
       const userDoc = await getDoc(doc(db, 'users', currentAuthUser.uid));
       const userData = userDoc.data();
-      const role = userData?.role || (cleanEmail.startsWith('admin@') ? 'admin' : 'learner');
+      const isAdminFallback = cleanEmail === 'admin@synergyscout.in' || cleanEmail === 'mr.naveenksharma@gmail.com' || cleanEmail === 'naveen@synergyscout.in';
+      const role = userData?.role || (isAdminFallback ? 'admin' : 'learner');
       
       onLogin(cleanEmail, role);
 
